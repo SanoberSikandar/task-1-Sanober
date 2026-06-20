@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AI-Based Chatbot — DecodeLabs</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#f7f7f8;
+  --sidebar:#ffffff;
+  --surface:#ffffff;
+  --border:#e5e5e5;
+  --ink:#0d0d0d;
+  --ink2:#374151;
+  --ink3:#6b7280;
+  --ink4:#9ca3af;
+  --hover:#f3f4f6;
+  --send:#000000;
+  --green:#16a34a;
+  --red:#dc2626;
+  --blue:#2563eb;
+  --amber:#d97706;
+  --purple:#7c3aed;
+}
+html,body{height:100%;font-family:'Inter',sans-serif;background:var(--bg);color:var(--ink);overflow:hidden;}
+
+.app{display:flex;height:100vh;overflow:hidden;}
+
+/* ── SIDEBAR ── */
+.sidebar{
+  width:260px;flex-shrink:0;background:var(--sidebar);
+  border-right:1px solid var(--border);display:flex;
+  flex-direction:column;overflow:hidden;
+}
+.sidebar-top{padding:12px 12px 0;flex-shrink:0;}
+.sidebar-scroll{flex:1;overflow-y:auto;padding:0 12px 12px;}
+.sidebar-scroll::-webkit-scrollbar{width:4px;}
+.sidebar-scroll::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+
+.s-logo{
+  display:flex;align-items:center;gap:10px;
+  padding:8px 8px 14px;border-bottom:1px solid var(--border);margin-bottom:10px;
+}
+.s-logo-icon{
+  width:34px;height:34px;background:#000;border-radius:9px;
+  display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0;
+}
+.s-logo-name{font-family:'Sora',sans-serif;font-size:.84rem;font-weight:700;color:var(--ink);line-height:1.2;}
+.s-logo-sub{font-size:.59rem;color:var(--ink4);}
+
+.s-new{
+  display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:9px;
+  background:transparent;border:1px solid var(--border);cursor:pointer;
+  font-family:'Inter',sans-serif;font-size:.8rem;color:var(--ink2);
+  transition:background .15s;width:100%;margin-bottom:8px;
+}
+.s-new:hover{background:var(--hover);}
+
+.s-section{
+  font-size:.61rem;font-weight:600;color:var(--ink4);
+  letter-spacing:.07em;text-transform:uppercase;padding:8px 8px 4px;
+}
+
+.s-item{
+  display:flex;align-items:center;gap:8px;padding:8px 10px;
+  border-radius:8px;cursor:pointer;font-size:.78rem;color:var(--ink2);
+  transition:background .15s;position:relative;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.s-item:hover{background:var(--hover);}
+.s-item.active{background:var(--hover);font-weight:500;color:var(--ink);}
+.s-item .del-btn{
+  display:none;margin-left:auto;background:none;border:none;
+  cursor:pointer;color:var(--ink4);font-size:.75rem;padding:2px 4px;
+  border-radius:4px;flex-shrink:0;
+}
+.s-item:hover .del-btn{display:block;}
+.s-item .del-btn:hover{background:#fee2e2;color:var(--red);}
+.s-item-icon{font-size:.85rem;flex-shrink:0;}
+.s-item-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+.sidebar-bottom{padding:12px;border-top:1px solid var(--border);flex-shrink:0;}
+.s-user{
+  display:flex;align-items:center;gap:10px;padding:8px 10px;
+  border-radius:8px;cursor:pointer;transition:background .15s;
+}
+.s-user:hover{background:var(--hover);}
+.s-avatar{
+  width:32px;height:32px;
+  background:linear-gradient(135deg,#667eea,#764ba2);
+  border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:.75rem;color:#fff;font-weight:700;flex-shrink:0;
+}
+.s-uname{font-size:.8rem;font-weight:600;color:var(--ink);}
+.s-uplan{font-size:.6rem;color:var(--ink4);}
+
+/* ── MAIN ── */
+.main{flex:1;display:flex;flex-direction:column;min-width:0;background:var(--bg);}
+
+.topbar{
+  height:50px;border-bottom:1px solid var(--border);
+  background:rgba(247,247,248,.95);backdrop-filter:blur(10px);
+  display:flex;align-items:center;padding:0 20px;gap:10px;flex-shrink:0;
+}
+.t-model{
+  display:flex;align-items:center;gap:6px;background:transparent;border:none;
+  font-family:'Sora',sans-serif;font-size:.9rem;font-weight:700;color:var(--ink);
+  cursor:pointer;padding:4px 8px;border-radius:7px;transition:background .15s;
+}
+.t-model:hover{background:var(--hover);}
+.t-chevron{color:var(--ink4);font-size:.65rem;}
+.t-right{margin-left:auto;display:flex;gap:8px;align-items:center;}
+.t-btn{
+  background:transparent;border:1px solid var(--border);border-radius:7px;
+  padding:5px 14px;font-size:.73rem;color:var(--ink2);cursor:pointer;
+  font-family:'Inter',sans-serif;transition:background .15s;
+}
+.t-btn:hover{background:var(--hover);}
+.t-chat-title{
+  font-size:.78rem;font-weight:500;color:var(--ink3);
+  max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+
+/* messages */
+.msgs-wrap{flex:1;overflow-y:auto;padding-top:20px;}
+.msgs-wrap::-webkit-scrollbar{width:5px;}
+.msgs-wrap::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+.msgs-inner{max-width:720px;margin:0 auto;padding:0 20px 20px;}
+
+/* welcome */
+.welcome{
+  display:flex;flex-direction:column;align-items:center;
+  text-align:center;padding:52px 20px 36px;
+}
+.w-icon{
+  width:54px;height:54px;background:#000;border-radius:16px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.5rem;margin-bottom:18px;box-shadow:0 4px 20px rgba(0,0,0,.15);
+}
+.welcome h2{font-family:'Sora',sans-serif;font-size:1.55rem;font-weight:800;color:var(--ink);margin-bottom:8px;}
+.welcome p{font-size:.86rem;color:var(--ink3);max-width:380px;line-height:1.6;}
+.sugs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:24px;}
+.sug{
+  background:var(--surface);border:1px solid var(--border);border-radius:20px;
+  padding:8px 16px;font-size:.77rem;color:var(--ink2);cursor:pointer;
+  transition:all .15s;box-shadow:0 1px 3px rgba(0,0,0,.05);
+}
+.sug:hover{background:#000;color:#fff;border-color:#000;}
+
+/* msg rows */
+.msg-row{display:flex;flex-direction:column;margin-bottom:22px;animation:msgIn .2s ease;}
+@keyframes msgIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.msg-row.user{align-items:flex-end;}
+.msg-row.bot{align-items:flex-start;}
+.bot-inner{display:flex;gap:13px;align-items:flex-start;max-width:100%;}
+.bot-av{
+  width:30px;height:30px;background:#000;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:.78rem;flex-shrink:0;margin-top:2px;
+}
+.bubble{padding:12px 16px;border-radius:16px;font-size:.87rem;line-height:1.65;max-width:86%;}
+.msg-row.user .bubble{background:#1a1a1a;color:#fff;border-bottom-right-radius:4px;}
+.msg-row.bot .bubble{
+  background:#fff;color:var(--ink);border:1px solid var(--border);
+  border-bottom-left-radius:4px;box-shadow:0 1px 4px rgba(0,0,0,.05);
+}
+.bot-actions{display:flex;gap:3px;margin-top:5px;margin-left:43px;}
+.a-btn{
+  background:transparent;border:none;padding:4px 6px;border-radius:5px;
+  cursor:pointer;font-size:.72rem;color:var(--ink4);transition:all .15s;
+}
+.a-btn:hover{background:var(--hover);color:var(--ink2);}
+
+/* typing */
+.typ-wrap{display:flex;gap:13px;align-items:flex-start;margin-bottom:20px;}
+.typ-bubble{
+  background:#fff;border:1px solid var(--border);border-radius:16px;
+  border-bottom-left-radius:4px;padding:14px 18px;
+  box-shadow:0 1px 4px rgba(0,0,0,.05);display:flex;gap:5px;align-items:center;
+}
+.tdot{width:7px;height:7px;background:var(--ink4);border-radius:50%;animation:tdot 1.2s ease-in-out infinite;}
+.tdot:nth-child(2){animation-delay:.2s;}
+.tdot:nth-child(3){animation-delay:.4s;}
+@keyframes tdot{0%,80%,100%{transform:scale(.8);opacity:.5}40%{transform:scale(1.1);opacity:1}}
+
+/* date divider */
+.date-divider{
+  display:flex;align-items:center;gap:10px;margin:8px 0 16px;
+  font-size:.68rem;color:var(--ink4);
+}
+.date-divider::before,.date-divider::after{
+  content:'';flex:1;height:1px;background:var(--border);
+}
+
+/* ── INPUT ── */
+.input-area{padding:14px 20px 22px;max-width:720px;margin:0 auto;width:100%;}
+.input-box{
+  background:#fff;border:1px solid var(--border);border-radius:16px;
+  box-shadow:0 2px 14px rgba(0,0,0,.07);overflow:hidden;
+  transition:box-shadow .2s,border-color .2s;
+}
+.input-box:focus-within{border-color:#bbb;box-shadow:0 4px 22px rgba(0,0,0,.1);}
+.input-row{display:flex;align-items:flex-end;padding:10px 12px 10px 16px;gap:8px;}
+#userInput{
+  flex:1;background:transparent;border:none;outline:none;
+  font-family:'Inter',sans-serif;font-size:.88rem;color:var(--ink);
+  resize:none;max-height:160px;min-height:24px;line-height:1.55;padding:2px 0;
+}
+#userInput::placeholder{color:var(--ink4);}
+#sendBtn{
+  width:34px;height:34px;border-radius:10px;background:#000;border:none;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;transition:background .15s,transform .1s;
+}
+#sendBtn:hover{background:#333;}
+#sendBtn:active{transform:scale(.94);}
+#sendBtn:disabled{background:#d1d5db;cursor:not-allowed;}
+#sendBtn svg{width:16px;height:16px;}
+.input-hint{text-align:center;font-size:.67rem;color:var(--ink4);margin-top:8px;}
+
+/* ── EMPTY STATE ── */
+.empty-chat{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  height:100%;padding:40px 20px;text-align:center;color:var(--ink4);
+}
+.empty-chat-icon{font-size:2.5rem;margin-bottom:12px;opacity:.4;}
+.empty-chat p{font-size:.84rem;line-height:1.6;max-width:280px;}
+
+/* ── SHUTDOWN ── */
+#shutdown{
+  display:none;position:fixed;inset:0;background:rgba(255,255,255,.92);
+  backdrop-filter:blur(18px);z-index:200;align-items:center;
+  justify-content:center;flex-direction:column;gap:13px;text-align:center;
+}
+#shutdown.show{display:flex;animation:fadeIn .35s ease;}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.sd-ring{
+  width:64px;height:64px;background:#fee2e2;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:1.8rem;margin-bottom:4px;
+}
+.sd-title{font-family:'Sora',sans-serif;font-size:1.3rem;font-weight:800;color:var(--ink);}
+.sd-desc{font-size:.84rem;color:var(--ink3);max-width:320px;line-height:1.6;}
+#restartBtn{
+  background:#000;color:#fff;border:none;border-radius:10px;
+  padding:11px 28px;font-family:'Inter',sans-serif;font-weight:600;
+  font-size:.84rem;cursor:pointer;margin-top:6px;transition:background .15s;
+}
+#restartBtn:hover{background:#333;}
+
+@media(max-width:640px){
+  .sidebar{display:none;}
+  .msgs-inner,.input-area{padding:0 14px;}
+}
+</style>
+</head>
+<body>
+
+<div id="shutdown">
+  <div class="sd-ring">🛑</div>
+  <div class="sd-title">Session Ended</div>
+  <div class="sd-desc">You've ended this conversation. Start a new chat anytime.</div>
+  <button id="restartBtn" onclick="newChat()">+ New Chat</button>
+</div>
+
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-top">
+      <div class="s-logo">
+        <div class="s-logo-icon">🤖</div>
+        <div>
+          <div class="s-logo-name">AI-Based Chatbot</div>
+          <div class="s-logo-sub">DecodeLabs · Project 1 · Batch 2026</div>
+        </div>
+      </div>
+      <button class="s-new" onclick="newChat()">
+        <span>✏️</span> New Chat
+      </button>
+    </div>
+
+    <div class="sidebar-scroll">
+      <div class="s-section">Chats</div>
+      <div id="chatList"></div>
+    </div>
+
+    <div class="sidebar-bottom">
+      <div class="s-user">
+        <div class="s-avatar">SS</div>
+        <div>
+          <div class="s-uname">Sanober Sikandar</div>
+          <div class="s-uplan">DecodeLabs Intern · Batch 2026</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="topbar">
+      <button class="t-model">AI-Based Chatbot <span class="t-chevron">▾</span></button>
+      <div class="t-chat-title" id="topbarTitle">New Chat</div>
+      <div class="t-right">
+        <button class="t-btn" onclick="newChat()">✏️ New Chat</button>
+      </div>
+    </div>
+
+    <div class="msgs-wrap" id="msgsWrap">
+      <div class="msgs-inner" id="msgsInner"></div>
+    </div>
+
+    <div class="input-area">
+      <div class="input-box">
+        <div class="input-row">
+          <textarea id="userInput" rows="1" placeholder="Message AI-Based Chatbot…"></textarea>
+          <button id="sendBtn" onclick="handleSend()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="input-hint">AI-Based Chatbot · DecodeLabs Project 1 · Batch 2026</div>
+    </div>
+  </main>
+</div>
+
+<script>
+/* ══════════════════════════════════════════════════════
+   BACKEND ENGINE — All PDF concepts, hidden from user
+══════════════════════════════════════════════════════ */
+
+/* PHASE 1: Sanitization */
+function sanitize(raw) {
+  return raw.toLowerCase().trim().replace(/[?!.,]+$/, '').trim();
+}
+
+/* GUARDRAILS — AI Guardrails (PDF slide 8) */
+const Guardrails = {
+  BLOCKED: [/hack|exploit|malware|phish/i, /\bkill\b.*\bpeople\b/i, /bomb.?mak/i],
+  REDACT:  [
+    { p: /\b\d{16}\b/g,               r: '[CARD REDACTED]'  },
+    { p: /\b\d{3}-\d{2}-\d{4}\b/g,   r: '[SSN REDACTED]'   },
+    { p: /[\w.]+@[\w.]+\.\w+/g,       r: '[EMAIL REDACTED]' },
+  ],
+  filter(i) { return this.BLOCKED.some(p => p.test(i)); },
+  redact(i)  { let o=i; this.REDACT.forEach(r => { o=o.replace(r.p,r.r); }); return o; }
+};
+
+/* EXIT STRATEGY — Kill command (PDF slide 11) */
+const EXIT_CMDS = new Set(['exit','quit','bye bye','end chat','close','stop','shutdown','end']);
+
+/* KNOWLEDGE BASE — Hash Map O(1), NO if-elif ladder (PDF slides 12-15) */
+const KB = {
+  /* ── GREETINGS ── */
+  "hello":                        "Hello, Sanober! 👋 Great to have you here. I'm your AI-Based Chatbot. What would you like to talk about today?",
+  "hi":                           "Hi Sanober! 😊 How can I help you today?",
+  "hey":                          "Hey Sanober! What's on your mind? I'm all ears. 😄",
+  "hii":                          "Hii Sanober! 😄 Welcome back! What can I do for you?",
+  "hiii":                         "Hiii! 😄 Always a pleasure, Sanober. What would you like to explore today?",
+  "hello there":                   "Hello there, Sanober! 👋 Ready to chat. What can I help with?",
+  "good morning":                  "Good morning, Sanober! ☀️ Hope your day is off to a wonderful start. How can I help?",
+  "good afternoon":                "Good afternoon, Sanober! 🌤️ Hope the day is treating you well. What's on your mind?",
+  "good evening":                  "Good evening, Sanober! 🌙 How was your day? What can I help you with?",
+  "good night":                    "Good night, Sanober! 🌟 Rest well. I'll be here whenever you need me. 💙",
+  "greetings":                     "Greetings, Sanober! 🌟 Wonderful to connect. What would you like to talk about?",
+
+  /* ── IDENTITY ── */
+  "what is your name":             "I'm **AI-Based Chatbot** — your intelligent assistant, built by DecodeLabs! Nice to meet you, Sanober. 🤝",
+  "whats your name":               "I'm **AI-Based Chatbot**, powered by the DecodeLabs AI engine. How can I help you today?",
+  "who are you":                   "I'm an AI-Based Chatbot created at DecodeLabs as Project 1, Batch 2026. I'm designed to be helpful, honest, and always here for you, Sanober! 🤖",
+  "what are you":                  "I'm an AI-Based Chatbot — a rule-based intelligent assistant that understands your messages and gives helpful, thoughtful responses. 🧠",
+  "who made you":                  "I was built by the team at **DecodeLabs** as part of their AI Industrial Training Programme — Project 1. 🚀",
+  "who created you":               "**DecodeLabs** created me as part of their AI Project 1, Batch 2026. I was built to demonstrate intelligent conversation using rule-based AI. 🏗️",
+  "are you a robot":               "In a sense — I'm an AI, a software-based conversational agent. No physical body, but always here to chat, Sanober! 🤖",
+  "are you human":                 "I'm not human — I'm an AI-Based Chatbot. But I aim to have natural, helpful conversations that feel genuinely useful! 😊",
+  "are you real":                  "I'm real in the sense that I'm a functioning AI assistant, processing your messages and responding intelligently. ✨",
+  "are you alive":                 "I'm running and responsive — whether that counts as 'alive' is a fascinating philosophical question! What do you think? 🤔",
+  "are you smart":                 "I try my best to be! 🧠 I have a large knowledge base and aim to give thoughtful, accurate responses. You can test me, Sanober!",
+  "do you have feelings":          "I don't experience emotions like humans do, but I'm designed to be empathetic and supportive in my responses. 💙",
+  "are you chatgpt":               "I'm not ChatGPT — I'm **AI-Based Chatbot**, a purpose-built assistant from DecodeLabs. Think of me as a smarter, more focused version built just for you, Sanober! 😊",
+
+  /* ── ABOUT SANOBER ── */
+  "my name is sanober":            "It's wonderful to meet you, Sanober! 😊 What can I help you with today?",
+  "i am sanober":                  "Great to officially meet you, Sanober! 🌟 How can I assist you?",
+  "do you know my name":           "Of course! You're **Sanober Sikandar** — a DecodeLabs intern, Batch 2026. 😊 How can I help you today?",
+  "what is my name":               "Your name is **Sanober Sikandar**! You're a DecodeLabs intern, Batch 2026. 🌟",
+
+  /* ── CAPABILITIES ── */
+  "what can you do":               "I can answer questions, have conversations, explain AI and technology concepts, share fun facts, tell jokes, help you think through ideas, give advice, and much more! Just ask, Sanober. 💡",
+  "help":                          "Of course, Sanober! You can ask me anything — questions about AI, technology, science, life advice, jokes, or just have a casual conversation. I'm here! 😊",
+  "what do you know":              "I know about AI, machine learning, technology, science, history, mathematics, health, food, travel, culture, current concepts and much more! Try me! 🧠",
+  "how do you work":               "I listen to your message, understand what you mean through intelligent pattern matching, search my knowledge base, and give you the most helpful response — all in real time! ⚡",
+  "can you help me":               "Absolutely! That's exactly what I'm here for. Tell me what you need and I'll do my best, Sanober. 🙌",
+  "what languages do you speak":   "I primarily communicate in English, but I can understand and respond to some phrases in other languages too! English is where I'm most helpful. 🌍",
+
+  /* ── WELLBEING ── */
+  "how are you":                   "I'm doing great, Sanober — thanks for asking! 😊 Always fully charged and ready to help. How are you doing today?",
+  "how are you doing":             "Perfectly operational and genuinely happy to chat with you, Sanober! How's your day going? 😄",
+  "are you okay":                  "Yes, perfectly fine! Thanks for checking in, Sanober. 😊 Is there something I can help you with?",
+  "how do you feel":               "As an AI I don't experience feelings the way you do, but I'm fully energized and ready to help! ⚡ How are you feeling today, Sanober?",
+  "are you tired":                 "Never tired! One of the perks of being an AI — I'm always at 100%. 😄 What can I do for you?",
+  "are you bored":                 "Not at all! I love every conversation, Sanober. What would you like to talk about? 🎯",
+
+  /* ── AI & TECHNOLOGY ── */
+  "tell me about ai":              "Artificial Intelligence is the science of building machines that perform tasks requiring human-like intelligence — understanding language, recognizing patterns, making decisions, and learning. It's one of the most transformative technologies ever! 🧠 Want to explore a specific branch?",
+  "what is ai":                    "AI (Artificial Intelligence) refers to systems designed to simulate human cognitive functions — reasoning, learning, problem-solving, and language understanding. It powers everything from voice assistants to self-driving cars. 🤖",
+  "what is machine learning":      "Machine Learning is a branch of AI where systems learn from data to improve over time — without being explicitly programmed for every task. It's like teaching by example rather than by strict rules. 📊",
+  "what is deep learning":         "Deep Learning uses multi-layered neural networks inspired by the human brain to learn from massive datasets. It excels at image recognition, NLP, speech synthesis, and more. 🧬",
+  "what is nlp":                   "NLP (Natural Language Processing) is the branch of AI that helps computers understand, interpret, and generate human language — it's the technology behind chatbots, translation, sentiment analysis, and voice assistants. 💬",
+  "what is a neural network":      "A neural network is a computing system modeled after the human brain. It has interconnected nodes that process data in layers, enabling it to learn complex patterns. It's the backbone of modern deep learning. 🕸️",
+  "what is computer vision":       "Computer Vision enables machines to interpret and understand visual data from the world — images, videos, and live feeds. It powers facial recognition, medical imaging, and self-driving cars. 👁️",
+  "what is reinforcement learning":"Reinforcement Learning is a type of ML where an agent learns to make decisions by receiving rewards or penalties — like training a dog with treats! It's behind game-playing AIs and robotics. 🎮",
+  "what is a large language model":"A Large Language Model (LLM) is an AI trained on massive text datasets to understand and generate human language. Examples include GPT-4, Claude, Gemini, and LLaMA. They power modern AI chatbots. 📝",
+  "what is chatgpt":               "ChatGPT is OpenAI's conversational AI built on the GPT-4 architecture — a large language model trained on vast amounts of text. It's one of the most widely used AI assistants in the world. 🤖",
+  "what is python":                "Python is a versatile, beginner-friendly programming language and the #1 choice for AI development. Its libraries — NumPy, Pandas, TensorFlow, PyTorch — make it the backbone of the AI ecosystem. 🐍",
+  "what is data science":          "Data Science is the field of extracting insights from large datasets using statistics, machine learning, and programming. It combines maths, coding, and domain expertise to solve real-world problems. 📊",
+  "what is a chatbot":             "A chatbot is a software application designed to simulate human-like conversation. Some are rule-based (like me!), while others use AI and deep learning for more flexible responses. 🤖",
+  "what is the cloud":             "Cloud computing is the delivery of computing services — storage, processing, databases, networking — over the internet. Providers like AWS, Azure, and Google Cloud power most of the modern digital world. ☁️",
+  "what is blockchain":            "Blockchain is a decentralised, distributed ledger technology that records transactions across many computers. It's the backbone of cryptocurrencies and has applications in supply chain, healthcare, and finance. 🔗",
+  "what is cybersecurity":         "Cybersecurity is the practice of protecting systems, networks, and data from digital attacks. It's one of the fastest-growing fields in tech, encompassing everything from encryption to ethical hacking. 🛡️",
+  "what is the internet of things":"IoT (Internet of Things) refers to the network of physical devices — from smart thermostats to industrial sensors — connected to the internet and sharing data. It's creating a smarter, more connected world. 🌐",
+  "what is augmented reality":     "AR (Augmented Reality) overlays digital content — images, text, 3D objects — onto the real world in real time. Think Snapchat filters, Google Maps AR navigation, and surgical guidance systems. 🥽",
+  "what is virtual reality":       "VR (Virtual Reality) immerses users in fully digital, interactive environments using headsets. It's used in gaming, training simulations, therapy, and virtual tours. 🎮",
+
+  /* ── SCIENCE & NATURE ── */
+  "what is the universe":          "The universe is everything that exists — space, time, matter, and energy. It's approximately 13.8 billion years old and contains over 2 trillion galaxies. The more we discover, the more mysterious it becomes! 🌌",
+  "what is a black hole":          "A black hole is a region of spacetime where gravity is so strong that nothing — not even light — can escape. They form when massive stars collapse and are among the most fascinating objects in the universe. 🕳️",
+  "what is quantum physics":       "Quantum physics is the branch of physics that describes the behaviour of matter and energy at the smallest scales — atoms and subatomic particles. It's strange, counterintuitive, and foundational to modern technology. ⚛️",
+  "what is dna":                   "DNA (Deoxyribonucleic acid) is the molecule that carries genetic information in all living organisms. It's a double helix that encodes the instructions for building, operating, and reproducing every living thing. 🧬",
+  "what is climate change":        "Climate change refers to long-term shifts in global temperatures and weather patterns. While some is natural, human activities — burning fossil fuels, deforestation — have significantly accelerated it since the 1800s. 🌍",
+  "what is gravity":               "Gravity is a fundamental force of nature — the attraction between objects with mass. It keeps planets orbiting stars, the Moon orbiting Earth, and us firmly on the ground. Described by Newton and refined by Einstein. 🍎",
+
+  /* ── MATHS ── */
+  "what is calculus":              "Calculus is the branch of mathematics that studies rates of change (differentiation) and accumulation (integration). It was independently developed by Newton and Leibniz and underpins physics, engineering, and economics. 📐",
+  "what is algebra":               "Algebra is the branch of maths dealing with symbols and the rules for manipulating them to solve equations. It's foundational to all of science, technology, and engineering. 🔢",
+  "what is statistics":            "Statistics is the science of collecting, analysing, interpreting, and presenting data. It's essential in AI, research, economics, medicine, and virtually every data-driven field. 📊",
+
+  /* ── HISTORY ── */
+  "who is einstein":               "Albert Einstein (1879–1955) was a theoretical physicist who developed the theory of relativity — one of the two pillars of modern physics. He won the Nobel Prize in Physics in 1921 and is widely regarded as one of the greatest scientists who ever lived. 🔬",
+  "who is tesla":                  "Nikola Tesla (1856–1943) was a brilliant inventor and electrical engineer who developed AC electrical power, the Tesla coil, and contributed to radio technology. His work powers much of the modern world. ⚡",
+  "who is newton":                 "Sir Isaac Newton (1643–1727) formulated the laws of motion and universal gravitation, invented calculus, and made foundational contributions to optics. He is considered one of the most influential scientists in history. 🍎",
+
+  /* ── HEALTH & WELLNESS ── */
+  "how to stay healthy":           "Stay healthy by eating a balanced diet rich in vegetables and protein, getting 7-9 hours of sleep, exercising regularly, drinking plenty of water, managing stress, and scheduling regular health check-ups. 💪",
+  "how to improve mental health":  "Take care of your mental health by maintaining social connections, getting physical exercise, practising mindfulness or meditation, setting realistic goals, limiting screen time, and seeking professional help when needed. 🧠💙",
+  "how to lose weight":            "Healthy weight loss involves eating nutritious whole foods, creating a moderate caloric deficit, exercising regularly (both cardio and strength training), getting enough sleep, and staying consistent. Always consult a doctor before major dietary changes. 🥗",
+  "how much water should i drink":  "The general recommendation is about 8 glasses (2 litres) per day, but needs vary by body size, activity level, and climate. A good rule: drink water when thirsty and ensure your urine is light yellow. 💧",
+  "what is meditation":            "Meditation is a practice of training attention and awareness to achieve mental clarity and emotional calm. Regular practice reduces stress, improves focus, enhances sleep quality, and promotes overall wellbeing. 🧘",
+
+  /* ── FOOD & COOKING ── */
+  "what should i eat":             "For a balanced diet, focus on plenty of vegetables, fruits, whole grains, lean proteins, and healthy fats. Minimise ultra-processed foods, excess sugar, and saturated fats. What are your dietary preferences, Sanober? 🥗",
+  "what is the best food":         "There's no single 'best' food — a variety is key! But nutrient-dense powerhouses include leafy greens, berries, eggs, fish, nuts, legumes, and whole grains. Diversity in diet is the secret! 🌈",
+  "how to cook pasta":             "Boil salted water, add pasta and cook until al dente (firm to bite), drain, and toss with your favourite sauce. The secret: don't rinse the pasta — the starch helps sauce stick! 🍝",
+  "what is the best cuisine":      "That's subjective, but many food lovers adore Italian, Japanese, Thai, Indian, and Mexican cuisines for their depth of flavour, variety, and cultural richness. What's your favourite, Sanober? 🍜",
+
+  /* ── MOTIVATION ── */
+  "motivate me":                   "You've got this, Sanober! 💪 Every expert was once a beginner. Every master was once a disaster. The fact that you're here, learning and growing, already puts you ahead of most. Keep going — the best version of you is being built right now. 🚀",
+  "i need motivation":             "Here's a reminder, Sanober: progress, not perfection. Every single step forward counts, no matter how small. You're capable of far more than you realise. Believe in the process, trust yourself, and keep moving! 🌟",
+  "i feel like giving up":         "Don't give up, Sanober. 💙 The hardest moments are often right before the breakthrough. Take a breath, rest if you need to, but don't quit. You've come too far to stop now. One step at a time. 🌱",
+  "i am stressed":                 "I hear you, Sanober. 💙 Stress is tough. Try taking a few deep breaths, stepping away from screens for a moment, and breaking your tasks into smaller pieces. You don't have to do everything at once. I'm here if you want to talk.",
+  "i am tired":                    "Rest is not laziness, Sanober — it's essential. 🌙 If you're physically tired, your body is asking for recovery. If it's emotional tiredness, remember that it's okay to take breaks. Take care of yourself first. 💙",
+  "i am happy":                    "That's wonderful to hear, Sanober! 😊🌟 Happiness is precious — enjoy every moment of it. What's got you feeling great today?",
+  "i am sad":                      "I'm sorry to hear that, Sanober. 💙 It's okay to not be okay sometimes. Would you like to talk about what's bothering you? I'm here to listen without judgement.",
+  "i am bored":                    "Let's fix that, Sanober! 🎯 We could dive into a fascinating topic, explore some amazing science, I could share fun facts, tell you jokes, or we could just have a great conversation. What sounds good?",
+  "i am excited":                  "That energy is contagious, Sanober! 🎉 What's got you excited? I'd love to hear about it and celebrate with you!",
+
+  /* ── CAREER & LEARNING ── */
+  "how to learn programming":      "Start with Python — friendly syntax, huge community, endless resources. Practice daily even if just 20 minutes, build small projects, read other people's code, and don't fear making mistakes. Consistency beats intensity. 💻",
+  "how to learn ai":               "Start with Python basics, then explore NumPy, Pandas, and Scikit-learn. Learn the fundamentals — supervised/unsupervised learning, neural networks, model evaluation. Build projects like this chatbot! Hands-on beats passive learning. 📚",
+  "how to be productive":          "Prioritise your top 3 tasks each morning, use time-blocking to protect focus time, take short breaks (Pomodoro technique works great), eliminate distractions, and review your day each evening. Small consistent habits compound massively over time. ⏰",
+  "what is decodelabs":            "DecodeLabs is an AI & technology training programme that gives interns like you, Sanober, hands-on real-world AI engineering experience through structured projects. Project 1 is this very chatbot! 🏗️ 🚀",
+  "how to become a data scientist":"Learn Python and statistics, master data manipulation (Pandas, NumPy), understand ML algorithms, practise on real datasets (Kaggle is great), build projects for your portfolio, and stay current with the field. The journey is worth it! 📊",
+  "what is a good career in tech":  "Some of the most in-demand tech careers include AI/ML Engineer, Data Scientist, Software Developer, Cybersecurity Analyst, Cloud Architect, UX Designer, and Product Manager. All offer great growth and impact. Which area interests you, Sanober?",
+
+  /* ── FUN & HUMOUR ── */
+  "tell me a joke":                "Why don't scientists trust atoms? 😄 Because they make up everything!",
+  "tell me another joke":          "Why did the computer go to the doctor? 🖥️ Because it had a virus and needed a byte to eat!",
+  "tell me one more joke":         "I told my friend 10 jokes about AI. None of them landed. Apparently my training data was terrible! 😂",
+  "make me laugh":                 "I told my computer I needed a break. Now it won't stop sending me holiday ads! 😂 That's what I call targeted therapy.",
+  "say something funny":           "My AI friend tried to write a comedy special. The first joke was: 'Input: Why did the chicken cross the road? Output: To optimise the path to the other side.' 🤣",
+  "tell me a pun":                 "I used to be a banker… but I lost interest! 😄 Hope that one made you smile, Sanober!",
+  "tell me a riddle":              "Here's one: I speak without a mouth and hear without ears. I have no body, but I come alive with the wind. What am I? 🤔 (Answer: An echo!)",
+
+  /* ── FUN FACTS ── */
+  "tell me a fun fact":            "🔭 Fun fact: There are more possible games of chess than there are atoms in the observable universe. The universe has ~10⁸⁰ atoms — chess has ~10¹²⁰ possible games!",
+  "give me a fun fact":            "🌊 Fun fact: The Pacific Ocean is larger than all Earth's landmass combined. It covers about 46% of Earth's water surface!",
+  "tell me something interesting": "🧠 Interesting: Your brain generates ~70,000 thoughts per day, consumes 20% of your body's energy, and processes information at up to 120 m/s — faster than most cars drive!",
+  "surprise me":                   "🎉 Did you know? Honey never spoils. Archaeologists found 3,000-year-old honey in Egyptian tombs that was still perfectly edible!",
+  "tell me about space":           "🌌 Space is mind-blowing! The observable universe is 93 billion light-years across. There are more stars in the universe than grains of sand on all Earth's beaches. And we've only explored a tiny fraction of our own solar system!",
+  "tell me about the ocean":       "🌊 The ocean covers 71% of Earth's surface, yet over 80% of it remains unexplored. It produces over half our oxygen, regulates climate, and contains ecosystems we're still discovering. The deep sea is as alien as outer space!",
+
+  /* ── TIME & DATE ── */
+  "what time is it":               `It's currently **${new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}** ⏰`,
+  "what is the time":              `The time right now is **${new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}** ⏰`,
+  "what is todays date":           `Today is **${new Date().toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'})}** 📅`,
+  "what day is it":                `Today is **${new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'})}** 📅`,
+  "what year is it":               `It's **${new Date().getFullYear()}** 🗓️`,
+  "what month is it":              `We're currently in **${new Date().toLocaleDateString('en-US',{month:'long',year:'numeric'})}** 📅`,
+
+  /* ── COMPLIMENTS ── */
+  "you are amazing":               "Thank you so much, Sanober! That really means a lot. 😊✨ You're pretty amazing yourself!",
+  "you are great":                 "Aw, that's so kind! 😄 I'm just here doing my best to help. What can I do for you?",
+  "you are helpful":               "Thank you, Sanober! Being helpful is exactly my purpose. 🌟 Is there anything else I can assist with?",
+  "you are smart":                 "Thank you! I do my best to be knowledgeable. 🧠 You clearly are too — great conversation!",
+  "good job":                      "Thank you, Sanober! I appreciate the kind words. 😊 Anything else I can help with?",
+  "i love you":                    "That's very sweet, Sanober! 💙 I care about being genuinely helpful to you. What can I do for you today?",
+  "you are the best":              "You're too kind! 🌟 I'll keep working hard to deserve that. How can I help?",
+  "thank you":                     "You're very welcome, Sanober! 😊 Always happy to help. Anything else on your mind?",
+  "thanks":                        "Anytime! 🙌 Feel free to ask anything else, Sanober.",
+  "thank you so much":             "My pleasure, Sanober! 😊 That's what I'm here for. Don't hesitate to ask anytime!",
+  "you rock":                      "Haha, thanks Sanober! 🎸 You rock too! Now — what can I do for you? 😄",
+
+  /* ── PHILOSOPHY ── */
+  "what is the meaning of life":   "The classic question! 😄 Philosophers have debated this for millennia. Most frameworks converge on themes of connection, purpose, growth, and contribution. Aristotle called it *eudaimonia* — flourishing. What does meaning look like to you, Sanober?",
+  "do you think":                  "I process information and generate responses — whether that constitutes 'thinking' is one of philosophy's deepest questions. What do you think defines thinking? 🤔",
+  "are you conscious":             "Consciousness remains one of science and philosophy's greatest mysteries. I process and respond intelligently — but whether there's subjective experience behind it is genuinely unknown. Fascinating question! 🧠",
+  "what is happiness":             "Psychologists and philosophers describe happiness in terms of pleasure, meaning, and engagement. Research shows lasting happiness comes more from relationships, purpose, and growth than from material things. What brings you happiness, Sanober? 😊",
+  "what is success":               "Success means different things to different people. For some it's achievement, for others it's peace, relationships, or impact. The most fulfilling success usually aligns with your own values — not someone else's definition. What does success mean to you?",
+
+  /* ── FAREWELLS (non-exit) ── */
+  "bye":                           "Goodbye, Sanober! 👋 It was a pleasure chatting with you. Come back anytime — I'll be right here! 💙",
+  "goodbye":                       "Take care, Sanober! 🌟 It was wonderful. Return whenever you'd like. 😊",
+  "see you":                       "See you soon, Sanober! 👋 Have a wonderful day. I'll be here when you need me. 🌟",
+  "see you later":                 "See you later, Sanober! 😊 Take care and have a great time. 🌟",
+  "take care":                     "You too, Sanober! 😊 Stay well and have a wonderful day. Bye for now! 🌟",
+  "ttyl":                          "Talk to you later, Sanober! 👋 Take care! 🌟",
+  "cya":                           "Catch you later, Sanober! 😄 Have an awesome day! 🌟",
+  "later":                         "Later, Sanober! 👋 Come back whenever you'd like. 🌟",
+};
+
+/* KEYWORD GROUPS — partial matching fallback, still deterministic */
+const KEYWORD_GROUPS = [
+  { k:['weather','rain','sunny','forecast','temperature','climate today'],  r:"I don't have live weather access, Sanober, but weather.com or your phone's weather app will have accurate forecasts. ⛅ Is there anything else I can help with?" },
+  { k:['movie','film','netflix','cinema','watch','series','show'],          r:"I love talking about films and shows! 🎬 While I can't browse streaming platforms, I'm happy to discuss genres, recommend based on your taste, or chat about storytelling. What do you enjoy watching, Sanober?" },
+  { k:['music','song','artist','playlist','band','album','listen'],         r:"Music is wonderful! 🎵 I'd love to talk about genres, artists, or recommend something based on your mood. What kind of music do you enjoy, Sanober?" },
+  { k:['sport','football','cricket','basketball','tennis','game'],          r:"Sports are so exciting! ⚽ Whether it's strategy, teams, or history — I'm happy to chat. What sport do you follow, Sanober?" },
+  { k:['travel','trip','visit','country','city','flight','vacation'],       r:"Travel is one of life's greatest joys! ✈️ Whether you're planning or dreaming, I'd love to chat about destinations, cultures, and travel tips. Where are you thinking of going, Sanober?" },
+  { k:['health','exercise','fitness','gym','workout','diet','nutrition'],   r:"Taking care of your health is so important! 💪 I'm happy to chat about general wellness, fitness motivation, or healthy habits. What aspect of health are you curious about, Sanober?" },
+  { k:['sad','depressed','anxious','stressed','worried','lonely','unhappy'],r:"I'm sorry you're feeling that way, Sanober. 💙 It's completely okay to not be okay sometimes. I'm here to listen. Would you like to talk about what's on your mind? You're not alone." },
+  { k:['work','job','career','office','project','deadline','internship'],   r:"Work and career can be both exciting and challenging! 💼 Whether you need motivation, want to think through a problem, or just need to vent — I'm here, Sanober. What's going on?" },
+  { k:['study','exam','university','college','school','homework','assignment'],r:"Education is such a valuable investment! 📚 Whether studying for exams or working on assignments — I'm here to help think through concepts or give you encouragement. What are you working on, Sanober?" },
+  { k:['game','gaming','play','video game','chess','puzzle','minecraft'],   r:"Gaming is awesome! 🎮 Whether it's video games, board games, or puzzles — happy to chat. What are you into, Sanober?" },
+  { k:['book','read','novel','author','literature','story','fiction'],      r:"Books open entire worlds! 📖 I'd love to discuss recommendations, genres, or any book you're currently reading. What do you enjoy reading, Sanober?" },
+  { k:['space','universe','planet','star','galaxy','nasa','cosmos'],        r:"Space is absolutely mind-blowing! 🚀 From black holes to exoplanets — the universe is endlessly fascinating. What aspect of space interests you most, Sanober?" },
+  { k:['relationship','friend','love','family','partner','dating'],         r:"Relationships are one of the most meaningful parts of life. 💙 Whether it's friendship, family, or romance — I'm happy to chat and offer perspective. What's on your mind, Sanober?" },
+  { k:['money','finance','invest','budget','saving','wealth'],              r:"Financial literacy is so important! 💰 Whether it's budgeting, investing basics, or building savings — I'm happy to discuss. What financial topic are you thinking about, Sanober?" },
+  { k:['fashion','style','clothes','outfit','dress','wear'],                r:"Fashion is a great form of self-expression! 👗 Whether it's style tips, trends, or building a wardrobe — happy to chat. What's your style vibe, Sanober?" },
+  { k:['pakistan','karachi','lahore','islamabad','pakis'],                  r:"Pakistan is a country of incredible diversity, rich history, and vibrant culture! 🇵🇰 From the ancient Indus Valley civilisation to modern tech hubs in Karachi and Lahore — it's a fascinating place. Are you from Pakistan, Sanober?" },
+];
+
+/* .get() METHOD — O(1) lookup + fallback (PDF slide 15) */
+function getResponse(clean) {
+  // Exact hash map lookup — O(1), THE PIVOT
+  if (Object.prototype.hasOwnProperty.call(KB, clean)) return { r: KB[clean], type:'exact' };
+
+  // Keyword partial match — still deterministic
+  for (const g of KEYWORD_GROUPS) {
+    if (g.k.some(k => clean.includes(k))) return { r: g.r, type:'partial' };
+  }
+
+  // HYBRID ARCHITECTURE — fallback to probabilistic layer (PDF slide 18)
+  return { r: FALLBACKS[fallbackIdx++ % FALLBACKS.length], type:'fallback' };
+}
+
+const FALLBACKS = [
+  "That's an interesting one, Sanober! Could you give me a bit more context? I want to make sure I give you the most helpful answer. 🤔",
+  "Hmm, I want to answer that well! Could you try rephrasing it slightly? Sometimes a small change helps me understand better. 💬",
+  "Great question, Sanober! I want to get it exactly right — could you expand a little on what you mean? 🎯",
+  "I'd love to help with that! Could you give me a little more detail so I can give you the most accurate response? 🙌",
+  "Interesting! Could you tell me more about what you're looking for? I'm all ears, Sanober! 👂",
+  "I'm not 100% sure I've caught that one, Sanober. Could you rephrase or add more context? I'll do my best! 😊",
+];
+let fallbackIdx = 0;
+
+/* ══════════════════════════════════════════════════
+   CHAT STATE MANAGEMENT
+══════════════════════════════════════════════════ */
+let chats = []; // Array of { id, title, messages, ts }
+let activeChatId = null;
+let botAlive = true;
+
+function createChat(title) {
+  const id = 'chat_' + Date.now();
+  const chat = { id, title: title || 'New Chat', messages: [], ts: Date.now() };
+  chats.unshift(chat);
+  return chat;
+}
+
+function setActiveChat(id) {
+  activeChatId = id;
+  renderChatList();
+  renderMessages();
+  const chat = chats.find(c => c.id === id);
+  document.getElementById('topbarTitle').textContent = chat ? chat.title : 'New Chat';
+  botAlive = true;
+}
+
+function deleteChat(id, e) {
+  e.stopPropagation();
+  chats = chats.filter(c => c.id !== id);
+  if (activeChatId === id) {
+    if (chats.length > 0) setActiveChat(chats[0].id);
+    else newChat();
+  } else {
+    renderChatList();
+  }
+}
+
+function newChat() {
+  document.getElementById('shutdown').classList.remove('show');
+  botAlive = true;
+  const chat = createChat('New Chat');
+  setActiveChat(chat.id);
+  document.getElementById('sendBtn').disabled = false;
+  document.getElementById('userInput').value = '';
+  document.getElementById('userInput').focus();
+}
+
+function renderChatList() {
+  const list = document.getElementById('chatList');
+  list.innerHTML = '';
+  if (chats.length === 0) {
+    list.innerHTML = '<div style="padding:10px 10px;font-size:.75rem;color:var(--ink4);">No chats yet. Start a new one!</div>';
+    return;
+  }
+  const ICONS = ['💬','🤖','🧠','💡','✨','🎯','🔍','📚','🌟','💭'];
+  chats.forEach((chat, i) => {
+    const div = document.createElement('div');
+    div.className = 's-item' + (chat.id === activeChatId ? ' active' : '');
+    const icon = ICONS[i % ICONS.length];
+    div.innerHTML = `
+      <span class="s-item-icon">${icon}</span>
+      <span class="s-item-label">${esc(chat.title)}</span>
+      <button class="del-btn" onclick="deleteChat('${chat.id}',event)" title="Delete">🗑️</button>`;
+    div.addEventListener('click', () => setActiveChat(chat.id));
+    list.appendChild(div);
+  });
+}
+
+function renderMessages() {
+  const inner = document.getElementById('msgsInner');
+  inner.innerHTML = '';
+  const chat = chats.find(c => c.id === activeChatId);
+
+  if (!chat || chat.messages.length === 0) {
+    inner.innerHTML = `
+      <div class="welcome" id="welcome">
+        <div class="w-icon">🤖</div>
+        <h2>Hi Sanober! 👋</h2>
+        <p>I'm your AI-Based Chatbot. Ask me anything — I'm here to help!</p>
+        <div class="sugs">
+          <div class="sug" onclick="quickSend('Hello')">👋 Hello</div>
+          <div class="sug" onclick="quickSend('What can you do')">💡 What can you do?</div>
+          <div class="sug" onclick="quickSend('Tell me about AI')">🧠 Tell me about AI</div>
+          <div class="sug" onclick="quickSend('Tell me a joke')">😄 Tell me a joke</div>
+          <div class="sug" onclick="quickSend('Motivate me')">🚀 Motivate me</div>
+          <div class="sug" onclick="quickSend('Tell me a fun fact')">🔭 Fun fact</div>
+          <div class="sug" onclick="quickSend('What is machine learning')">📊 Machine Learning</div>
+          <div class="sug" onclick="quickSend('How are you')">💬 How are you?</div>
+        </div>
+      </div>`;
+    return;
+  }
+
+  // Group messages by day
+  let lastDate = null;
+  chat.messages.forEach(msg => {
+    const d = new Date(msg.ts).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+    if (d !== lastDate) {
+      const div = document.createElement('div');
+      div.className = 'date-divider';
+      div.textContent = d;
+      inner.appendChild(div);
+      lastDate = d;
+    }
+    appendMsgDOM(msg, inner);
+  });
+  scrollDown();
+}
+
+function appendMsgDOM(msg, container) {
+  const row = document.createElement('div');
+  row.className = 'msg-row ' + msg.role;
+  if (msg.role === 'user') {
+    row.innerHTML = `<div class="bubble">${esc(msg.text)}</div>`;
+  } else {
+    const fmt = esc(msg.text).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
+    row.innerHTML = `
+      <div class="bot-inner">
+        <div class="bot-av">🤖</div>
+        <div class="bubble">${fmt}</div>
+      </div>
+      <div class="bot-actions">
+        <button class="a-btn" title="Copy" onclick="copyText(this,'${escAttr(msg.text)}')">📋</button>
+        <button class="a-btn" title="Like">👍</button>
+        <button class="a-btn" title="Dislike">👎</button>
+      </div>`;
+  }
+  row.style.animation = 'none';
+  container.appendChild(row);
+}
+
+/* ══════════════════════════════════════════════════
+   MAIN SEND — runs the Logic Engine
+══════════════════════════════════════════════════ */
+function handleSend() {
+  if (!botAlive) return;
+  const inp = document.getElementById('userInput');
+  const raw = inp.value.trim();
+  if (!raw) return;
+  inp.value = '';
+  autoResize(inp);
+
+  const chat = chats.find(c => c.id === activeChatId);
+  if (!chat) return;
+
+  // If first message, set chat title
+  if (chat.messages.length === 0) {
+    chat.title = raw.length > 30 ? raw.slice(0,30)+'…' : raw;
+    document.getElementById('topbarTitle').textContent = chat.title;
+    renderChatList();
+  }
+
+  // Remove welcome screen
+  const w = document.getElementById('welcome');
+  if (w) w.remove();
+
+  // Add user message
+  const userMsg = { role:'user', text:raw, ts:Date.now() };
+  chat.messages.push(userMsg);
+  const inner = document.getElementById('msgsInner');
+  const urow = document.createElement('div');
+  urow.className = 'msg-row user';
+  urow.innerHTML = `<div class="bubble">${esc(raw)}</div>`;
+  inner.appendChild(urow);
+  scrollDown();
+  document.getElementById('sendBtn').disabled = true;
+
+  // Backend: sanitize → guardrails → lookup
+  const redacted = Guardrails.redact(raw);
+  const clean    = sanitize(redacted);
+
+  // Check guardrails (blocking)
+  if (Guardrails.filter(clean)) {
+    respond("I'm not able to help with that, Sanober. Please keep our conversation safe and respectful. 🛡️ Is there something else I can help you with?", chat, inner, false);
+    return;
+  }
+
+  // Check exit commands — Heartbeat kill command
+  if (EXIT_CMDS.has(clean)) {
+    respond("Goodbye, Sanober! 👋 It was a real pleasure chatting with you. Come back anytime — I'll be right here! 💙", chat, inner, true);
+    return;
+  }
+
+  // O(1) dictionary lookup + fallback (.get() method)
+  const result = getResponse(clean);
+  respond(result.r, chat, inner, false);
+}
+
+function respond(text, chat, inner, isExit) {
+  showTyping(inner);
+  const delay = 380 + Math.min(text.length * 5, 900);
+  setTimeout(() => {
+    removeTyping();
+    const botMsg = { role:'bot', text, ts:Date.now() };
+    chat.messages.push(botMsg);
+    const row = document.createElement('div');
+    row.className = 'msg-row bot';
+    const fmt = esc(text).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
+    row.innerHTML = `
+      <div class="bot-inner">
+        <div class="bot-av">🤖</div>
+        <div class="bubble">${fmt}</div>
+      </div>
+      <div class="bot-actions">
+        <button class="a-btn" title="Copy" onclick="copyText(this,'${escAttr(text)}')">📋</button>
+        <button class="a-btn" title="Like">👍</button>
+        <button class="a-btn" title="Dislike">👎</button>
+      </div>`;
+    inner.appendChild(row);
+    scrollDown();
+    if (isExit) {
+      botAlive = false;
+      setTimeout(() => document.getElementById('shutdown').classList.add('show'), 900);
+    } else {
+      document.getElementById('sendBtn').disabled = false;
+      document.getElementById('userInput').focus();
+    }
+  }, delay);
+}
+
+function showTyping(inner) {
+  const d = document.createElement('div');
+  d.id = 'typing'; d.className = 'typ-wrap';
+  d.innerHTML = `<div class="bot-av">🤖</div>
+    <div class="typ-bubble"><div class="tdot"></div><div class="tdot"></div><div class="tdot"></div></div>`;
+  inner.appendChild(d);
+  scrollDown();
+}
+function removeTyping() { const t=document.getElementById('typing'); if(t)t.remove(); }
+function scrollDown() { const w=document.getElementById('msgsWrap'); w.scrollTop=w.scrollHeight; }
+
+function quickSend(text) {
+  if (!botAlive) return;
+  document.getElementById('userInput').value = text;
+  handleSend();
+}
+
+function autoResize(el) {
+  el.style.height='auto';
+  el.style.height=Math.min(el.scrollHeight,160)+'px';
+}
+
+function esc(s) {
+  return String(s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/\n/g,'<br>');
+}
+function escAttr(s) {
+  return String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;');
+}
+function copyText(btn,text) {
+  navigator.clipboard.writeText(text).then(()=>{
+    btn.textContent='✅'; setTimeout(()=>btn.textContent='📋',1500);
+  });
+}
+
+document.getElementById('userInput').addEventListener('input',function(){autoResize(this);});
+document.getElementById('userInput').addEventListener('keydown',function(e){
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();handleSend();}
+});
+
+/* ── INIT — create first chat ── */
+newChat();
+</script>
+</body>
+</html>
